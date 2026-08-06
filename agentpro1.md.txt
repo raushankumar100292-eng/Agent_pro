@@ -1,0 +1,200 @@
+# Agent Pro – Landing Page Implementation Prompt
+
+I have attached the reference design. Use it as the primary visual reference and recreate it as faithfully as possible while producing clean, production-ready code.
+
+## Goal
+
+Build a cinematic, futuristic landing page for **Agent Pro**, inspired by premium AI and space-themed interfaces. The experience should feel immersive, smooth, and high-end.
+
+## Technology
+
+* React + Next.js
+* Tailwind CSS
+* Framer Motion
+* GSAP
+* Three.js (or React Three Fiber) for the Earth
+* TypeScript
+* Responsive design
+* Dark theme
+
+## Landing Sequence
+
+### Phase 1 – Darkness
+
+When the application loads:
+
+* Entire screen is nearly black.
+* Very subtle ambient particles appear.
+* Small stars slowly fade in.
+* No UI panels are visible.
+* Only a faint hanging lamp can be seen.
+
+### Phase 2 – Lamp Interaction
+
+A realistic hanging lamp is suspended from the top center.
+
+Requirements:
+
+* A thin hanging thread.
+* User can click and drag the thread downward.
+* The thread stretches naturally.
+* Lamp swings slightly.
+* On release, the lamp turns on.
+* The light should gradually illuminate the environment rather than appearing instantly.
+
+### Phase 3 – World Reveal
+
+As the lamp turns on:
+
+* Half of the Earth slowly fades into view.
+* Earth rotates continuously.
+* Clouds and atmosphere glow softly.
+* Earth should look realistic.
+* Background remains deep black with subtle stars.
+* Add a soft blue atmospheric rim light.
+
+### Phase 4 – Interface Reveal
+
+As the environment brightens:
+
+Fade in:
+
+* Agent Pro logo
+* Navigation
+* Status indicators
+* Login card
+* Small futuristic HUD elements
+
+All UI elements should animate independently.
+
+Avoid sudden appearance.
+
+Everything should fade, slide and glow naturally.
+
+### Login Card
+
+Modern glassmorphism.
+
+Contains:
+
+* Welcome to Agent Pro
+* Email
+* Password
+* Sign In
+* Continue with Microsoft
+* Continue with Google
+
+Soft glow.
+
+Rounded corners.
+
+Backdrop blur.
+
+### Background
+
+Space environment.
+
+Requirements:
+
+* Animated stars
+* Nebula glow
+* Rotating Earth
+* Volumetric light from lamp
+* Slight camera movement
+* Cinematic atmosphere
+
+### Color Palette
+
+Background:
+#050608
+
+Primary Glow:
+#5BC0FF
+
+Accent:
+#00E5FF
+
+Secondary:
+#8AB4F8
+
+White:
+#FFFFFF
+
+Use gradients and soft glows.
+
+Avoid bright flat colors.
+
+### Typography
+
+Modern minimalist.
+
+Fonts:
+
+* Inter
+* Geist
+* SF Pro Display
+
+Large spacing.
+
+Premium appearance.
+
+### Motion
+
+All animations must feel premium.
+
+Examples:
+
+* Ease In Out
+* Spring animation
+* Soft fade
+* Light bloom
+* Particle movement
+* Floating effects
+* Parallax
+
+No harsh transitions.
+
+### Performance
+
+* Lazy load Three.js assets.
+* Maintain 60 FPS where possible.
+* Optimize all animations.
+* Responsive for desktop and tablet.
+
+### Code Requirements
+
+Organize into reusable components.
+
+Example structure:
+
+/components
+
+* Lamp
+* Earth
+* LoginCard
+* Navbar
+* Background
+* ParticleField
+* Stars
+* Loader
+* HUD
+
+/pages
+
+/hooks
+
+/lib
+
+/assets
+
+/styles
+
+Use TypeScript throughout.
+
+Keep components modular and maintainable.
+
+### Final Deliverable
+
+Produce a production-ready landing page that closely matches the attached design while improving polish where appropriate.
+
+Focus on delivering a cinematic first impression that feels like launching an advanced AI operating system rather than opening a traditional website.

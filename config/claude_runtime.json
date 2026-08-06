@@ -1,0 +1,18 @@
+{
+    "cli_path": "claude",
+    "shell": "powershell",
+    "timeout": 120,
+    "max_parallel_jobs": 20,
+    "retry": 2,
+    "retry_delay": 1,
+    "stream": true,
+    "default_model": "claude-sonnet",
+    "logging": true,
+    "log_level": "INFO",
+    "log_dir": "logs",
+    "temp_dir": null,
+    "session_check_interval": 300,
+    "health_check_interval": 60,
+    "max_queue_size": 500,
+    "queue_timeout": 300
+}

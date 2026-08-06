@@ -1,0 +1,133 @@
+@import "tailwindcss";
+
+:root {
+  --bg-primary: #050608;
+  --glow-primary: #5BC0FF;
+  --accent: #00E5FF;
+  --secondary: #8AB4F8;
+  --font-inter: 'Inter', sans-serif;
+}
+
+/* ── Light theme ── */
+[data-theme="light"] body {
+  background: #EEF2F7;
+  color: #0A0A1E;
+}
+[data-theme="light"] ::-webkit-scrollbar-thumb {
+  background: rgba(161,0,255,0.3);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+  background: #050608;
+}
+
+body {
+  color: white;
+  font-family: var(--font-geist-sans), 'Inter', sans-serif;
+  user-select: none;
+}
+
+/* Glass morphism utility */
+.glass {
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.glass-strong {
+  background: rgba(5, 15, 30, 0.6);
+  backdrop-filter: blur(32px);
+  -webkit-backdrop-filter: blur(32px);
+  border: 1px solid rgba(91, 192, 255, 0.15);
+}
+
+/* Glow utilities */
+.glow-text {
+  text-shadow: 0 0 20px rgba(91, 192, 255, 0.6), 0 0 40px rgba(91, 192, 255, 0.3);
+}
+
+.glow-icon {
+  filter: drop-shadow(0 0 6px rgba(91, 192, 255, 0.5));
+}
+
+/* Keyframe animations */
+@keyframes twinkle {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 1; }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(91, 192, 255, 0.4); }
+  70% { box-shadow: 0 0 0 20px rgba(91, 192, 255, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(91, 192, 255, 0); }
+}
+
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes scan-line {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(100vh); }
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+@keyframes data-stream {
+  0% { background-position: 0 0; }
+  100% { background-position: 0 100px; }
+}
+
+.animate-float {
+  animation: float 4s ease-in-out infinite;
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 2s infinite;
+}
+
+.animate-spin-slow {
+  animation: spin-slow 20s linear infinite;
+}
+
+.animate-blink {
+  animation: blink 1s ease-in-out infinite;
+}
+
+/* Input styles */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0px 1000px rgba(5, 15, 30, 0.8) inset;
+  -webkit-text-fill-color: white;
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 4px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(91, 192, 255, 0.3);
+  border-radius: 2px;
+}

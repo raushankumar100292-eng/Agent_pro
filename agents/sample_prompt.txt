@@ -1,0 +1,13 @@
+You are a cybersecurity expert. Analyse the following scenario and provide a structured threat assessment:
+
+Scenario:
+An employee at a financial institution received an email appearing to come from the IT helpdesk asking them to reset their VPN credentials via an embedded link. The link redirected them to a page that closely resembled the company intranet. The employee entered their credentials. Shortly after, the SOC team observed:
+  - Unusual login from an Eastern European IP
+  - A PowerShell script downloading a base64-encoded payload
+  - Lateral movement attempts to the HR file share
+
+Provide:
+1. Attack chain mapping to MITRE ATT&CK techniques
+2. Immediate containment actions
+3. Recommended detection rules
+4. Long-term hardening measures
