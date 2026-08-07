@@ -27,9 +27,6 @@ export default function DashboardShell({ children }: Props) {
         <div className="flex items-center gap-8">
           <Link href="/?enter=1" className="flex items-center gap-2.5">
             <span className="text-sm font-semibold tracking-[0.25em] text-white glow-text">AGENT PRO</span>
-            <span className="text-[10px] tracking-widest font-light text-[#5BC0FF]/50 border-l pl-2.5" style={{ borderColor: 'rgba(255,255,255,0.1)' }}>
-              PHASE 1
-            </span>
           </Link>
 
           <nav className="flex items-center gap-1">

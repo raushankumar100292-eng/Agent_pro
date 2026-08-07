@@ -131,3 +131,60 @@ input:-webkit-autofill:focus {
   background: rgba(91, 192, 255, 0.3);
   border-radius: 2px;
 }
+
+/* ─────────────────────────────────────────────────────────────
+   Master Agent Dashboard — the Control Plane's visual identity.
+   All motion is GPU-friendly (transform / opacity only).
+   ───────────────────────────────────────────────────────────── */
+.ma-core { cursor: pointer; }
+.ma-core, .ma-core * { will-change: transform, opacity; }
+
+/* Continuous breathing glow (independent of hover so the two never fight) */
+.ma-glow-breathe { animation: ma-breathe 6s ease-in-out infinite; }
+/* Extra glow layer that only fades in on hover */
+.ma-glow-hover { opacity: 0; transition: opacity 0.6s ease; }
+.ma-core:hover .ma-glow-hover { opacity: 1; }
+
+.ma-core-disc { transition: box-shadow 0.55s ease, border-color 0.55s ease; }
+.ma-core:hover .ma-core-disc {
+  box-shadow: 0 0 55px rgba(0, 217, 255, 0.30), inset 0 0 34px rgba(0, 217, 255, 0.14);
+  border-color: rgba(0, 217, 255, 0.5);
+}
+.ma-chevron { transition: filter 0.55s ease, transform 0.55s ease; }
+.ma-core:hover .ma-chevron { filter: drop-shadow(0 0 14px rgba(168, 85, 247, 0.95)); transform: scale(1.04); }
+
+.ma-fade { animation: ma-fade-in 0.9s ease both; }
+.ma-line-pulse { animation: ma-line-pulse 4s ease-in-out infinite; }
+.ma-rail-item { transition: color 0.25s ease, background 0.25s ease, border-color 0.25s ease; }
+
+@keyframes ma-spin { to { transform: rotate(360deg); } }
+@keyframes ma-spin-rev { to { transform: rotate(-360deg); } }
+@keyframes ma-breathe {
+  0%, 100% { opacity: 0.5;  transform: scale(1); }
+  50%      { opacity: 1;    transform: scale(1.06); }
+}
+@keyframes ma-energy-pulse {
+  0%   { opacity: 0.45; transform: scale(0.8); }
+  70%  { opacity: 0;    transform: scale(1.5); }
+  100% { opacity: 0;    transform: scale(1.5); }
+}
+@keyframes ma-float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-6px); }
+}
+@keyframes ma-twinkle {
+  0%, 100% { opacity: 0.25; }
+  50%      { opacity: 1; }
+}
+@keyframes ma-line-pulse {
+  0%, 100% { opacity: 0.3; }
+  50%      { opacity: 0.7; }
+}
+@keyframes ma-fade-in {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ma-core *, .ma-line * { animation: none !important; }
+}

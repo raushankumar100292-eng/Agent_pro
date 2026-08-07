@@ -8,27 +8,6 @@ interface Props {
   onThemeToggle: () => void
 }
 
-function Counter({ target, suffix = '' }: { target: number; suffix?: string }) {
-  const [value, setValue] = useState(0)
-  useEffect(() => {
-    let start = 0
-    const step = target / 60
-    const timer = setInterval(() => {
-      start += step
-      if (start >= target) { setValue(target); clearInterval(timer) }
-      else setValue(Math.floor(start))
-    }, 16)
-    return () => clearInterval(timer)
-  }, [target])
-  return <span>{value.toLocaleString()}{suffix}</span>
-}
-
-const METRICS = [
-  { label: 'AGENTS ACTIVE', value: 247, suffix: '' },
-  { label: 'TASKS/MIN',     value: 1840, suffix: '' },
-  { label: 'UPTIME',        value: 99,   suffix: '.9%' },
-]
-
 export default function HUD({ visible, theme, onThemeToggle }: Props) {
   const [dots, setDots] = useState(0)
   useEffect(() => {
@@ -38,9 +17,7 @@ export default function HUD({ visible, theme, onThemeToggle }: Props) {
 
   const isLight   = theme === 'light'
   const accent    = isLight ? '#A100FF' : '#5BC0FF'
-  const textMuted = isLight ? 'rgba(60,60,80,0.55)'  : 'rgba(148,163,184,0.6)'
   const textBright= isLight ? '#0A0A1E' : '#ffffff'
-  const metricColor = isLight ? '#A100FF' : '#8AB4F8'
 
   return (
     <>
@@ -152,30 +129,6 @@ export default function HUD({ visible, theme, onThemeToggle }: Props) {
             />
           ))}
         </div>
-      </div>
-
-      {/* Metrics strip */}
-      <div
-        className="absolute flex gap-6"
-        style={{
-          zIndex: 22, top: 72, left: 80,
-          opacity: visible ? 1 : 0,
-          transition: 'opacity 0.8s ease 0.6s',
-        }}
-      >
-        {METRICS.map((m) => (
-          <div
-            key={m.label}
-            className="flex flex-col gap-0.5"
-          >
-            <span className="text-[8px] tracking-[0.25em] font-light" style={{ color: textMuted }}>
-              {m.label}
-            </span>
-            <span className="text-sm font-light tabular-nums" style={{ color: metricColor, textShadow: `0 0 10px ${metricColor}4d` }}>
-              <Counter target={m.value} suffix={m.suffix} />
-            </span>
-          </div>
-        ))}
       </div>
 
       {/* HUD corner brackets */}

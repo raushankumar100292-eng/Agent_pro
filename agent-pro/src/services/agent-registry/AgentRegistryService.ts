@@ -5,13 +5,17 @@
  */
 import { db } from '../db'
 import { ActivityLogService } from '../activityLogService'
-import type { Agent, AgentStatus, RegisterAgentInput } from '@/types/agent'
+import { generateAgentId, generateSecretKey } from './identity'
+import { SecretStore } from './secretStore'
+import type { Agent, AgentStatus, AgentType, RegisterAgentInput, RegisterAgentResult } from '@/types/agent'
 
 interface AgentRow {
   id: string
   name: string
   description: string
   connector: string
+  agent_type: AgentType
+  secret_key: string | null
   capabilities: string // JSON-encoded string[]
   status: AgentStatus
   created_at: string
@@ -24,29 +28,32 @@ function rowToAgent(row: AgentRow): Agent {
     name: row.name,
     description: row.description,
     connector: row.connector,
+    agentType: row.agent_type ?? 'worker',
     capabilities: JSON.parse(row.capabilities),
     status: row.status,
     createdAt: row.created_at,
     lastActive: row.last_active,
   }
-}
-
-/** `<Name><random 8-digit code>`, e.g. "TriageBot48213907" — sanitized for use as an ID. */
-function generateAgentId(name: string): string {
-  const slug = name.replace(/[^a-zA-Z0-9]/g, '')
-  const code = Math.floor(10_000_000 + Math.random() * 90_000_000) // 8 digits
-  return `${slug}${code}`
+  // NB: secret_key is deliberately never surfaced on the Agent shape — it is
+  // returned only once, from registerWithCredentials, at creation time.
 }
 
 export const AgentRegistryService = {
-  register(input: RegisterAgentInput): Agent {
-    const id = generateAgentId(input.name)
+  /**
+   * Register an agent and return the persisted record together with its raw
+   * secret key. The secret is generated + returned exactly once here; the DB
+   * only ever holds the value produced by SecretStore.forStorage.
+   */
+  registerWithCredentials(input: RegisterAgentInput): RegisterAgentResult {
+    const id = generateAgentId()
+    const secretKey = generateSecretKey()
     const now = new Date().toISOString()
     const agent: Agent = {
       id,
       name: input.name,
       description: input.description ?? '',
       connector: input.connector ?? 'claude-code',
+      agentType: input.agentType ?? 'worker',
       capabilities: input.capabilities ?? [],
       status: 'idle',
       createdAt: now,
@@ -54,10 +61,11 @@ export const AgentRegistryService = {
     }
 
     db.prepare(
-      `INSERT INTO agents (id, name, description, connector, capabilities, status, created_at, last_active)
-       VALUES (@id, @name, @description, @connector, @capabilities, @status, @createdAt, @lastActive)`
+      `INSERT INTO agents (id, name, description, connector, agent_type, secret_key, capabilities, status, created_at, last_active)
+       VALUES (@id, @name, @description, @connector, @agentType, @secretKey, @capabilities, @status, @createdAt, @lastActive)`
     ).run({
       ...agent,
+      secretKey: SecretStore.forStorage(secretKey),
       capabilities: JSON.stringify(agent.capabilities),
     })
 
@@ -67,7 +75,12 @@ export const AgentRegistryService = {
       agentId: agent.id,
     })
 
-    return agent
+    return { agent, secretKey }
+  },
+
+  /** Backward-compatible register that returns just the Agent (no secret). */
+  register(input: RegisterAgentInput): Agent {
+    return this.registerWithCredentials(input).agent
   },
 
   list(): Agent[] {
@@ -79,6 +92,32 @@ export const AgentRegistryService = {
   get(id: string): Agent | null {
     const row = db.prepare(`SELECT * FROM agents WHERE id = ?`).get(id) as AgentRow | undefined
     return row ? rowToAgent(row) : null
+  },
+
+  /**
+   * Authenticate an external caller by agent id + secret key. Returns the
+   * Agent on success, null on any mismatch (unknown id, missing/incorrect
+   * secret). The secret is compared in constant time via SecretStore.
+   */
+  verifyCredentials(agentId: string, secretKey: string): Agent | null {
+    const row = db.prepare(`SELECT secret_key FROM agents WHERE id = ?`).get(agentId) as
+      | { secret_key: string | null }
+      | undefined
+    if (!row || !SecretStore.verify(secretKey, row.secret_key)) return null
+    return this.get(agentId)
+  },
+
+  /**
+   * Authenticate by secret key alone (the external Master connection treats the
+   * Agent ID as a reference-only label). Matches against the stored form so it
+   * keeps working when SecretStore moves from raw to hashing.
+   */
+  findBySecret(secretKey: string): Agent | null {
+    const stored = SecretStore.forStorage(secretKey)
+    const row = db.prepare(`SELECT id FROM agents WHERE secret_key = ?`).get(stored) as
+      | { id: string }
+      | undefined
+    return row ? this.get(row.id) : null
   },
 
   updateStatus(id: string, status: AgentStatus): Agent | null {

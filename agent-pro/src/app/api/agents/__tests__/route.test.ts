@@ -40,7 +40,7 @@ describe('/api/agents', () => {
       expect(res.status).toBe(201)
       const data = await res.json()
       expect(data.agent.name).toBe('NewBot')
-      expect(data.agent.id).toMatch(/^NewBot\d{8}$/)
+      expect(data.agent.id).toMatch(/^agt_[A-Z0-9]{12}$/)
     })
 
     it('rejects a missing name with 400', async () => {

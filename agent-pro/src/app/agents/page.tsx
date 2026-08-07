@@ -2,12 +2,15 @@
 import { useState } from 'react'
 import DashboardShell from '@/components/dashboard/DashboardShell'
 import AgentTable from '@/components/agent-registry/AgentTable'
-import RegisterAgentModal from '@/components/dashboard/RegisterAgentModal'
+import RegisterAgentWizard from '@/components/agent-registry/RegisterAgentWizard'
+import AgentRegisteredModal from '@/components/agent-registry/AgentRegisteredModal'
 import { useAgents } from '@/hooks/useAgents'
+import type { AgentCredentials } from '@/types/agent'
 
 export default function AgentsPage() {
-  const { agents, loading, register, remove } = useAgents()
+  const { agents, loading, registerAgent, remove } = useAgents()
   const [registerOpen, setRegisterOpen] = useState(false)
+  const [credentials, setCredentials] = useState<AgentCredentials | null>(null)
 
   return (
     <DashboardShell>
@@ -29,10 +32,22 @@ export default function AgentsPage() {
         <AgentTable agents={agents} onRemove={remove} />
       )}
 
-      <RegisterAgentModal
+      <RegisterAgentWizard
         open={registerOpen}
         onClose={() => setRegisterOpen(false)}
-        onSubmit={async (input) => !!(await register(input))}
+        onSubmit={async (draft) => {
+          const creds = await registerAgent(draft)
+          if (creds) {
+            setRegisterOpen(false)
+            setCredentials(creds)
+          }
+          return !!creds
+        }}
+      />
+
+      <AgentRegisteredModal
+        credentials={credentials}
+        onDone={() => setCredentials(null)}
       />
     </DashboardShell>
   )

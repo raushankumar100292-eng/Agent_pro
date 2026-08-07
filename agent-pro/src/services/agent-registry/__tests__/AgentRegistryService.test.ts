@@ -11,21 +11,28 @@ describe('AgentRegistryService', () => {
   beforeEach(resetDb)
 
   describe('register', () => {
-    it('generates an ID in the <Name><8-digit code> format', () => {
+    it('generates an ID in the agt_<12 chars> format', () => {
       const agent = AgentRegistryService.register({ name: 'TriageBot' })
-      expect(agent.id).toMatch(/^TriageBot\d{8}$/)
+      expect(agent.id).toMatch(/^agt_[A-Z0-9]{12}$/)
     })
 
-    it('strips non-alphanumeric characters from the name when building the ID', () => {
+    it('generates an ID independent of the agent name', () => {
       const agent = AgentRegistryService.register({ name: 'Triage Bot #1!' })
-      expect(agent.id).toMatch(/^TriageBot1\d{8}$/)
+      expect(agent.id).toMatch(/^agt_[A-Z0-9]{12}$/)
+      expect(agent.id).not.toContain('Triage')
     })
 
-    it('defaults connector to claude-code and status to idle', () => {
+    it('defaults connector to claude-code, agentType to worker, status to idle', () => {
       const agent = AgentRegistryService.register({ name: 'DefaultsBot' })
       expect(agent.connector).toBe('claude-code')
+      expect(agent.agentType).toBe('worker')
       expect(agent.status).toBe('idle')
       expect(agent.lastActive).toBeNull()
+    })
+
+    it('stores the provided agentType', () => {
+      const agent = AgentRegistryService.register({ name: 'PlannerBot', agentType: 'planner' })
+      expect(agent.agentType).toBe('planner')
     })
 
     it('stores description and capabilities as provided', () => {
@@ -55,6 +62,26 @@ describe('AgentRegistryService', () => {
       const a = AgentRegistryService.register({ name: 'DupeBot' })
       const b = AgentRegistryService.register({ name: 'DupeBot' })
       expect(a.id).not.toBe(b.id)
+    })
+  })
+
+  describe('registerWithCredentials', () => {
+    it('returns a secret key in the apr_sk_<32 chars> format', () => {
+      const { secretKey } = AgentRegistryService.registerWithCredentials({ name: 'SecretBot' })
+      expect(secretKey).toMatch(/^apr_sk_[A-Za-z0-9]{32}$/)
+    })
+
+    it('never exposes the secret key on the persisted Agent shape', () => {
+      const { agent } = AgentRegistryService.registerWithCredentials({ name: 'NoLeakBot' })
+      expect((agent as unknown as Record<string, unknown>).secretKey).toBeUndefined()
+      const fetched = AgentRegistryService.get(agent.id) as unknown as Record<string, unknown>
+      expect(fetched.secretKey).toBeUndefined()
+    })
+
+    it('generates distinct secret keys per registration', () => {
+      const a = AgentRegistryService.registerWithCredentials({ name: 'KeyA' })
+      const b = AgentRegistryService.registerWithCredentials({ name: 'KeyB' })
+      expect(a.secretKey).not.toBe(b.secretKey)
     })
   })
 

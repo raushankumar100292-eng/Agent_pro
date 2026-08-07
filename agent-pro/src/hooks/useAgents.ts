@@ -1,6 +1,14 @@
 'use client'
 import { useCallback, useEffect, useState } from 'react'
-import type { Agent, RegisterAgentInput } from '@/types/agent'
+import type { Agent, AgentCredentials, RegisterAgentInput } from '@/types/agent'
+
+/** Payload posted to POST /api/agents/register by the registration wizard. */
+export interface RegisterAgentDraft {
+  agentName: string
+  description: string
+  connector: string
+  agentType: string
+}
 
 interface UseAgents {
   agents: Agent[]
@@ -8,6 +16,7 @@ interface UseAgents {
   error: string | null
   refresh: () => Promise<void>
   register: (input: RegisterAgentInput) => Promise<Agent | null>
+  registerAgent: (draft: RegisterAgentDraft) => Promise<AgentCredentials | null>
   remove: (id: string) => Promise<boolean>
 }
 
@@ -51,6 +60,30 @@ export function useAgents(): UseAgents {
     }
   }, [])
 
+  const registerAgent = useCallback(
+    async (draft: RegisterAgentDraft): Promise<AgentCredentials | null> => {
+      try {
+        const res = await fetch('/api/agents/register', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(draft),
+        })
+        const data = await res.json().catch(() => ({}))
+        if (!res.ok || !data.success) {
+          setError(data.error ?? 'Failed to register agent')
+          return null
+        }
+        // Reload from the server so the new row appears with server-authoritative fields.
+        await refresh()
+        return { agentId: data.agentId, secretKey: data.secretKey }
+      } catch {
+        setError('Failed to register agent')
+        return null
+      }
+    },
+    [refresh],
+  )
+
   const remove = useCallback(async (id: string): Promise<boolean> => {
     try {
       const res = await fetch(`/api/agents/${id}`, { method: 'DELETE' })
@@ -64,5 +97,5 @@ export function useAgents(): UseAgents {
 
   useEffect(() => { refresh() }, [refresh])
 
-  return { agents, loading, error, refresh, register, remove }
+  return { agents, loading, error, refresh, register, registerAgent, remove }
 }
