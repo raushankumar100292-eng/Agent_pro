@@ -11,7 +11,7 @@ interface Props {
 }
 
 type Mode = 'login' | 'chat'
-interface Message { role: 'user' | 'claude'; text: string; ts: number }
+interface Message { role: 'user' | 'claude'; text: string; id: number }
 
 const MODELS = [
   { id: 'claude-sonnet-4-5', label: 'Sonnet 4.5' },
@@ -39,11 +39,46 @@ export default function LoginCard({
   const [asking, setAsking]       = useState(false)
   const [claudeErr, setClaudeErr] = useState('')
   const [maximized, setMaximized] = useState(false)
+  const [checkingConnection, setCheckingConnection] = useState(true)
   const bottomRef   = useRef<HTMLDivElement>(null)
   const draggingRef = useRef<boolean>(false)
   const dragControls = useDragControls()
+  const hasCheckedConnection = useRef(false)
+  // Monotonic counter for message keys — Date.now() has only millisecond resolution,
+  // so two messages created in the same tick (e.g. the user message and its immediately
+  // following Claude placeholder) can collide and produce duplicate React keys.
+  const nextMessageId = useRef(0)
+  const genMessageId = () => ++nextMessageId.current
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }) }, [messages])
+
+  /* Skip the login screen entirely if Claude is already connected — reuses the
+     same cached, near-instant health check the Connector Hub uses, so this
+     never has to spend tokens on a real prompt just to check reachability. */
+  useEffect(() => {
+    // Guard against React Strict Mode's dev-only double-invocation of effects —
+    // without this, two overlapping AnimatePresence transitions can race and
+    // get stuck (the "checking" panel fades out but never actually unmounts).
+    if (hasCheckedConnection.current) return
+    hasCheckedConnection.current = true
+    ;(async () => {
+      try {
+        const res = await fetch('/api/connectors')
+        const data = await res.json()
+        const claude = (data.connectors ?? []).find((c: { id: string }) => c.id === 'con_001')
+        if (claude?.status === 'connected') {
+          setMode('chat')
+          setMessages([{ role: 'claude', text: `👋 Agent Pro connected — ${modelLabel} is live. Ask me anything.`, id: genMessageId() }])
+          onLoginSuccess?.()
+        }
+      } catch {
+        // Connector unreachable — fall through to the normal sign-in screen.
+      } finally {
+        setCheckingConnection(false)
+      }
+    })()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const isLight    = theme === 'light'
   const accent     = isLight ? '#A100FF' : '#5BC0FF'
@@ -95,7 +130,7 @@ export default function LoginCard({
       const data = await res.json()
       if (data.success) {
         setMode('chat')
-        setMessages([{ role: 'claude', text: `👋 Agent Pro connected — ${modelLabel} is live. Ask me anything.`, ts: Date.now() }])
+        setMessages([{ role: 'claude', text: `👋 Agent Pro connected — ${modelLabel} is live. Ask me anything.`, id: genMessageId() }])
         onLoginSuccess?.()
       } else {
         setLoginErr(data.error ?? 'Could not reach Claude CLI. Is it authenticated?')
@@ -111,10 +146,10 @@ export default function LoginCard({
     if (!prompt || asking) return
     setInput('')
     setClaudeErr('')
-    setMessages(prev => [...prev, { role: 'user', text: prompt, ts: Date.now() }])
+    setMessages(prev => [...prev, { role: 'user', text: prompt, id: genMessageId() }])
     setAsking(true)
-    const claudeTs = Date.now() + 1
-    setMessages(prev => [...prev, { role: 'claude', text: '', ts: claudeTs }])
+    const claudeId = genMessageId()
+    setMessages(prev => [...prev, { role: 'claude', text: '', id: claudeId }])
 
     try {
       const res = await fetch('/api/claude', {
@@ -125,7 +160,7 @@ export default function LoginCard({
       if (!res.ok || !res.body) {
         const err = await res.json().catch(() => ({}))
         setClaudeErr(err.error ?? 'Request failed.')
-        setMessages(prev => prev.filter(m => m.ts !== claudeTs))
+        setMessages(prev => prev.filter(m => m.id !== claudeId))
         return
       }
       const reader  = res.body.getReader()
@@ -142,26 +177,35 @@ export default function LoginCard({
           if (!line.startsWith('data: ')) continue
           try {
             const evt = JSON.parse(line.slice(6))
-            if (evt.text) setMessages(prev => prev.map(m => m.ts === claudeTs ? { ...m, text: m.text + evt.text } : m))
+            if (evt.text) setMessages(prev => prev.map(m => m.id === claudeId ? { ...m, text: m.text + evt.text } : m))
             if (evt.error) setClaudeErr(evt.error)
           } catch { /* partial */ }
         }
       }
     } catch {
       setClaudeErr('Connection lost.')
-      setMessages(prev => prev.filter(m => m.ts !== claudeTs))
+      setMessages(prev => prev.filter(m => m.id !== claudeId))
     } finally { setAsking(false) }
   }
 
   const canDrag = !isMini && !maximized
 
   return (
-    <motion.div
+    // Outer plain div owns enter/exit visibility via CSS transition (not framer-motion's
+    // animate prop — see note in src/app/page.tsx). The inner motion.div below keeps
+    // framer-motion only for drag, which doesn't conflict with this outer positioning.
+    <div
       className="absolute right-10 top-1/2"
-      style={{ zIndex: 20, translateY: '-50%', maxHeight: 'calc(100vh - 32px)' }}
-      initial={{ opacity: 0, x: 40 }}
-      animate={{ opacity: visible ? 1 : 0, x: visible ? 0 : 40 }}
-      transition={{ duration: 1, ease: [0.16, 1, 0.3, 1], delay: 0.3 }}
+      style={{
+        zIndex: 20,
+        transform: 'translateY(-50%)',
+        maxHeight: 'calc(100vh - 32px)',
+        opacity: visible ? 1 : 0,
+        transition: 'opacity 1s cubic-bezier(0.16,1,0.3,1) 0.3s',
+        pointerEvents: visible ? 'auto' : 'none',
+      }}
+    >
+    <motion.div
       drag={canDrag}
       dragControls={dragControls}
       dragListener={false}
@@ -206,6 +250,23 @@ export default function LoginCard({
             <svg className="w-3.5 h-3.5" style={{ color: `${accent}66` }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M8.625 12a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H8.25m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0H12m4.125 0a.375.375 0 11-.75 0 .375.375 0 01.75 0zm0 0h-.375M21 12c0 4.556-4.03 8.25-9 8.25a9.764 9.764 0 01-2.555-.337A5.972 5.972 0 015.41 20.97a5.969 5.969 0 01-.474-.065 4.48 4.48 0 00.978-2.025c.09-.457-.133-.901-.467-1.226C3.93 16.178 3 14.189 3 12c0-4.556 4.03-8.25 9-8.25s9 3.694 9 8.25z" />
             </svg>
+          </motion.div>
+
+        /* ── CHECKING CONNECTION (brief, avoids a login-screen flash if already connected) ── */
+        ) : checkingConnection ? (
+          <motion.div
+            key="checking"
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.94 }}
+            transition={{ duration: 0.3 }}
+            className="w-80 rounded-2xl p-8 flex flex-col items-center gap-3"
+            style={PANEL_STYLE}
+          >
+            <motion.span className="w-5 h-5 border-2 rounded-full"
+              style={{ borderColor: `${accent}33`, borderTopColor: accent }}
+              animate={{ rotate: 360 }} transition={{ duration: 0.8, repeat: Infinity, ease: 'linear' }} />
+            <p className="text-xs font-light" style={{ color: textSecondary }}>Checking Claude connection…</p>
           </motion.div>
 
         /* ── LOGIN MODE ── */
@@ -455,7 +516,7 @@ export default function LoginCard({
             {/* Messages */}
             <div className="flex-1 overflow-y-auto px-4 py-3 space-y-3">
               {messages.map(m => (
-                <div key={m.ts} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                   <div className="max-w-[85%] text-xs leading-relaxed rounded-xl px-3.5 py-2.5 font-light"
                     style={m.role === 'user'
                       ? { background: userMsgBg,  border: `1px solid ${userMsgBorder}`, color: userMsgColor }
@@ -522,5 +583,6 @@ export default function LoginCard({
         )}
       </AnimatePresence>
     </motion.div>
+    </div>
   )
 }

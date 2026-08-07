@@ -1,6 +1,14 @@
 'use client'
+/**
+ * Note: this app's installed framer-motion + React 19 combo does not reliably
+ * apply `animate` prop CHANGES to an already-mounted component (mount-time
+ * rendering and conditional unmount/remount both still work fine). Root-level
+ * visibility toggles here (darkness overlay, and the `visible` prop consumed
+ * by Navbar/HUD/LoginCard) are therefore driven by plain CSS transitions on
+ * inline styles rather than framer-motion's `animate` prop.
+ */
 import dynamic from 'next/dynamic'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import Stars from '@/components/Stars'
 import ParticleField from '@/components/ParticleField'
@@ -9,7 +17,15 @@ import Navbar from '@/components/Navbar'
 import LoginCard from '@/components/LoginCard'
 import HUD from '@/components/HUD'
 
-const HoloGlobe = dynamic(() => import('@/components/HoloGlobe'), { ssr: false })
+const loadHoloGlobe = () => import('@/components/HoloGlobe')
+const HoloGlobe = dynamic(loadHoloGlobe, {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-full flex items-center justify-center">
+      <div className="w-16 h-16 rounded-full border-2 border-[#00FF66]/20 border-t-[#00FF66]/70 animate-spin" />
+    </div>
+  ),
+})
 
 type Phase = 'darkness' | 'lamp' | 'world' | 'interface'
 type Theme = 'dark' | 'light'
@@ -20,13 +36,42 @@ export default function Home() {
   const [chatMinimized, setChatMinimized] = useState(false)   // chat pill/full — independent of globe
   const [theme, setTheme]               = useState<Theme>('dark')
   const [loggedIn, setLoggedIn]         = useState(false)      // true once SSO login succeeds
+  const hasInitPhase = useRef(false)
 
   /* Apply theme to <html> so CSS [data-theme] selectors work globally */
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
   }, [theme])
 
+  /* Warm the HoloGlobe chunk (Three.js/R3F) as early as possible so it's
+     already cached by the time it actually needs to render — first-time
+     visitors get this for free during the darkness/lamp delay, repeat
+     visitors get it in parallel with everything else on mount. */
   useEffect(() => {
+    loadHoloGlobe()
+  }, [])
+
+  /* Single source of truth for how the page opens — decided once, on mount:
+     either play the darkness → lamp → drag-to-activate intro (the default,
+     every load), or skip straight to the login page via an explicit ?enter=1
+     link (e.g. the Dashboard's "AGENT PRO" logo). These two paths are
+     mutually exclusive by construction, so there's no way for one to later
+     override the other. */
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+
+    if (params.get('enter') === '1') {
+      // Guarded against React Strict Mode's dev-only double-invocation of
+      // effects. (The lamp-timer branch below doesn't need this — its own
+      // setTimeout/clearTimeout already handles double-invocation safely;
+      // guarding it too would block the timer from ever being rescheduled.)
+      if (hasInitPhase.current) return
+      hasInitPhase.current = true
+      setPhase('interface')
+      setEarthOpacity(1)
+      return
+    }
+
     const t = setTimeout(() => setPhase('lamp'), 1200)
     return () => clearTimeout(t)
   }, [])
@@ -138,17 +183,18 @@ export default function Home() {
         onLoginSuccess={() => setLoggedIn(true)}
       />
 
-      <AnimatePresence>
-        {phase === 'darkness' && (
-          <motion.div
-            key="darkness"
-            className="absolute inset-0 bg-[#050608]"
-            style={{ zIndex: 30 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 1.5, ease: 'easeOut' }}
-          />
-        )}
-      </AnimatePresence>
+      {/* Always-mounted + plain CSS transition (not framer-motion's animate prop —
+          see note at top of file on why declarative animate-prop updates on an
+          already-mounted element aren't reliable in this React/framer-motion combo). */}
+      <div
+        className="absolute inset-0 bg-[#050608]"
+        style={{
+          zIndex: 30,
+          opacity: phase === 'darkness' ? 1 : 0,
+          transition: 'opacity 1.5s ease-out',
+          pointerEvents: phase === 'darkness' ? 'auto' : 'none',
+        }}
+      />
 
       {/* Scanline overlay */}
       <div

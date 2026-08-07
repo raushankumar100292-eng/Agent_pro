@@ -1,8 +1,16 @@
 'use client'
 import { motion } from 'framer-motion'
+import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
-const NAV_ITEMS = [
+interface NavItem {
+  icon: React.ReactNode
+  label: string
+  active: boolean
+  href?: string
+}
+
+const NAV_ITEMS: NavItem[] = [
   {
     icon: (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} className="w-5 h-5">
@@ -11,6 +19,7 @@ const NAV_ITEMS = [
     ),
     label: 'Home',
     active: true,
+    href: '/',
   },
   {
     icon: (
@@ -18,8 +27,9 @@ const NAV_ITEMS = [
         <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 002.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 00-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 00.75-.75 2.25 2.25 0 00-.1-.664m-5.8 0A2.251 2.251 0 0113.5 2.25H15c1.012 0 1.867.668 2.15 1.586m-5.8 0c-.376.023-.75.05-1.124.08C9.095 4.01 8.25 4.973 8.25 6.108V8.25m0 0H4.875c-.621 0-1.125.504-1.125 1.125v11.25c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V9.375c0-.621-.504-1.125-1.125-1.125H8.25zM6.75 12h.008v.008H6.75V12zm0 3h.008v.008H6.75V15zm0 3h.008v.008H6.75V18z" />
       </svg>
     ),
-    label: 'Workflows',
+    label: 'Agent Registry',
     active: false,
+    href: '/agents',
   },
   {
     icon: (
@@ -36,8 +46,9 @@ const NAV_ITEMS = [
         <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 7.5l3 2.25-3 2.25m4.5 0h3m-9 8.25h13.5A2.25 2.25 0 0021 18V6a2.25 2.25 0 00-2.25-2.25H5.25A2.25 2.25 0 003 6v12a2.25 2.25 0 002.25 2.25z" />
       </svg>
     ),
-    label: 'Terminal',
+    label: 'Connector Hub',
     active: false,
+    href: '/connectors',
   },
   {
     icon: (
@@ -47,6 +58,7 @@ const NAV_ITEMS = [
     ),
     label: 'Data',
     active: false,
+    href: '/database',
   },
   {
     icon: (
@@ -75,51 +87,49 @@ interface Props {
 
 export default function Navbar({ visible, theme = 'dark' }: Props) {
   const [activeIdx, setActiveIdx] = useState(0)
+  const router = useRouter()
   const isLight = theme === 'light'
   const accent  = isLight ? '#A100FF' : '#5BC0FF'
   const navBg   = isLight ? 'rgba(255,255,255,0.55)' : 'transparent'
   const borderL = isLight ? '1px solid rgba(0,0,0,0.06)' : 'none'
 
   return (
-    <motion.aside
+    <aside
       className="absolute left-0 top-0 h-full flex flex-col items-center py-5 gap-1"
-      style={{ width: 64, zIndex: 20, background: navBg, borderRight: borderL, backdropFilter: isLight ? 'blur(16px)' : 'none', transition: 'background 0.7s' }}
-      initial={{ opacity: 0, x: -20 }}
-      animate={{ opacity: visible ? 1 : 0, x: visible ? 0 : -20 }}
-      transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+      style={{
+        width: 64, zIndex: 20, background: navBg, borderRight: borderL, backdropFilter: isLight ? 'blur(16px)' : 'none',
+        opacity: visible ? 1 : 0,
+        transform: visible ? 'translateX(0)' : 'translateX(-20px)',
+        transition: 'background 0.7s, opacity 0.8s cubic-bezier(0.16,1,0.3,1), transform 0.8s cubic-bezier(0.16,1,0.3,1)',
+        pointerEvents: visible ? 'auto' : 'none',
+      }}
     >
-      {/* Logo */}
-      <motion.div
+      {/* Logo — visibility handled by the parent <aside>'s opacity, not a per-child animate prop */}
+      <div
         className="mb-6 flex items-center justify-center w-10 h-10 rounded-xl"
         style={{
           background: `${accent}1a`,
           border: `1px solid ${accent}40`,
           boxShadow: `0 0 20px ${accent}26`,
         }}
-        initial={{ opacity: 0, scale: 0.8 }}
-        animate={{ opacity: visible ? 1 : 0, scale: visible ? 1 : 0.8 }}
-        transition={{ duration: 0.6, delay: 0.1 }}
       >
         <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5" stroke={accent} strokeWidth={1.5}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9" />
         </svg>
-      </motion.div>
+      </div>
 
       {/* Nav items */}
       <div className="flex flex-col gap-1 flex-1">
         {NAV_ITEMS.map((item, i) => (
           <motion.button
             key={item.label}
-            onClick={() => setActiveIdx(i)}
+            onClick={() => { setActiveIdx(i); if (item.href) router.push(item.href) }}
             className="relative group w-10 h-10 rounded-xl flex items-center justify-center transition-all duration-300"
             style={{
               background: activeIdx === i ? `${accent}1e` : 'transparent',
               border: activeIdx === i ? `1px solid ${accent}4d` : '1px solid transparent',
               color: activeIdx === i ? accent : isLight ? 'rgba(60,60,80,0.5)' : 'rgba(148,163,184,0.6)',
             }}
-            initial={{ opacity: 0, x: -10 }}
-            animate={{ opacity: visible ? 1 : 0, x: visible ? 0 : -10 }}
-            transition={{ duration: 0.5, delay: 0.15 + i * 0.06 }}
             whileHover={{ color: accent, borderColor: `${accent}33` }}
           >
             {item.icon}
@@ -145,10 +155,7 @@ export default function Navbar({ visible, theme = 'dark' }: Props) {
       {/* Settings icon */}
       <motion.button
         className="w-10 h-10 rounded-xl flex items-center justify-center text-slate-400/60 hover:text-[#5BC0FF] transition-colors"
-        style={{ border: '1px solid transparent' }}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: visible ? 0.7 : 0 }}
-        transition={{ duration: 0.5, delay: 0.6 }}
+        style={{ border: '1px solid transparent', opacity: 0.7 }}
         whileHover={{ borderColor: 'rgba(91,192,255,0.2)', opacity: 1 }}
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} className="w-5 h-5">
@@ -156,6 +163,6 @@ export default function Navbar({ visible, theme = 'dark' }: Props) {
           <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
         </svg>
       </motion.button>
-    </motion.aside>
+    </aside>
   )
 }

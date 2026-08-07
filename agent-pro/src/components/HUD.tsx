@@ -44,13 +44,17 @@ export default function HUD({ visible, theme, onThemeToggle }: Props) {
 
   return (
     <>
-      {/* Top bar */}
-      <motion.header
+      {/* Top bar — plain CSS transition, not framer-motion's animate prop (see
+          note in src/app/page.tsx on why reactive animate updates aren't reliable here) */}
+      <header
         className="absolute top-0 left-0 right-0 flex items-center justify-between px-6 py-4"
-        style={{ zIndex: 25, paddingLeft: 80 }}
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: visible ? 1 : 0, y: visible ? 0 : -20 }}
-        transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+        style={{
+          zIndex: 25, paddingLeft: 80,
+          opacity: visible ? 1 : 0,
+          transform: visible ? 'translateY(0)' : 'translateY(-20px)',
+          transition: 'opacity 0.8s cubic-bezier(0.16,1,0.3,1), transform 0.8s cubic-bezier(0.16,1,0.3,1)',
+          pointerEvents: visible ? 'auto' : 'none',
+        }}
       >
         {/* Logo */}
         <div className="flex items-center gap-3">
@@ -103,9 +107,11 @@ export default function HUD({ visible, theme, onThemeToggle }: Props) {
             whileTap={{ scale: 0.92 }}
             title={isLight ? 'Switch to dark mode' : 'Switch to light mode'}
           >
-            <motion.div
-              animate={{ rotate: isLight ? 0 : 180, scale: isLight ? 1 : 0.85 }}
-              transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+            <div
+              style={{
+                transform: isLight ? 'rotate(0deg) scale(1)' : 'rotate(180deg) scale(0.85)',
+                transition: 'transform 0.4s cubic-bezier(0.16,1,0.3,1)',
+              }}
             >
               {isLight ? (
                 /* Moon icon — shown in light mode to switch back to dark */
@@ -118,50 +124,48 @@ export default function HUD({ visible, theme, onThemeToggle }: Props) {
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
                 </svg>
               )}
-            </motion.div>
+            </div>
           </motion.button>
 
         </div>
-      </motion.header>
+      </header>
 
       {/* Bottom-left status */}
-      <motion.div
+      <div
         className="absolute bottom-6 left-20 flex items-center gap-3"
-        style={{ zIndex: 25 }}
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: visible ? 1 : 0, y: visible ? 0 : 10 }}
-        transition={{ duration: 0.8, delay: 0.4 }}
+        style={{
+          zIndex: 25,
+          opacity: visible ? 1 : 0,
+          transform: visible ? 'translateY(0)' : 'translateY(10px)',
+          transition: 'opacity 0.8s ease 0.4s, transform 0.8s ease 0.4s',
+        }}
       >
         <span className="text-[10px] tracking-[0.3em] font-light" style={{ color: `${accent}99` }}>
           SYSTEM INITIALIZING{'.'.repeat(dots)}
         </span>
         <div className="flex gap-1.5">
           {[0, 1, 2, 3, 4].map(i => (
-            <motion.div
+            <div
               key={i}
               className="w-1.5 h-1.5 rounded-full"
-              style={{ background: i <= dots ? accent : `${accent}33` }}
-              animate={{ opacity: i <= dots ? 1 : 0.3 }}
-              transition={{ duration: 0.3 }}
+              style={{ background: i <= dots ? accent : `${accent}33`, opacity: i <= dots ? 1 : 0.3, transition: 'opacity 0.3s' }}
             />
           ))}
         </div>
-      </motion.div>
+      </div>
 
       {/* Metrics strip */}
-      <motion.div
+      <div
         className="absolute flex gap-6"
-        style={{ zIndex: 22, top: 72, left: 80 }}
-        initial={{ opacity: 0 }}
-        animate={{ opacity: visible ? 1 : 0 }}
-        transition={{ duration: 0.8, delay: 0.6 }}
+        style={{
+          zIndex: 22, top: 72, left: 80,
+          opacity: visible ? 1 : 0,
+          transition: 'opacity 0.8s ease 0.6s',
+        }}
       >
-        {METRICS.map((m, i) => (
-          <motion.div
+        {METRICS.map((m) => (
+          <div
             key={m.label}
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: visible ? 1 : 0, y: visible ? 0 : -8 }}
-            transition={{ delay: 0.7 + i * 0.1 }}
             className="flex flex-col gap-0.5"
           >
             <span className="text-[8px] tracking-[0.25em] font-light" style={{ color: textMuted }}>
@@ -170,9 +174,9 @@ export default function HUD({ visible, theme, onThemeToggle }: Props) {
             <span className="text-sm font-light tabular-nums" style={{ color: metricColor, textShadow: `0 0 10px ${metricColor}4d` }}>
               <Counter target={m.value} suffix={m.suffix} />
             </span>
-          </motion.div>
+          </div>
         ))}
-      </motion.div>
+      </div>
 
       {/* HUD corner brackets */}
       {visible && (
