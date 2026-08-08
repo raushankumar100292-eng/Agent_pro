@@ -39,3 +39,11 @@ export function generateSecretKey(): string {
 export function generateSessionId(): string {
   return SESSION_ID_PREFIX + randomString(SECRET_ALPHABET, SESSION_ID_LENGTH)
 }
+
+export const TASK_ID_PREFIX = 'tsk_'
+const TASK_ID_LENGTH = 12
+
+/** Conversation/task id, e.g. "tsk_B7Q2M9XK4P1L". */
+export function generateTaskId(): string {
+  return TASK_ID_PREFIX + randomString(AGENT_ID_ALPHABET, TASK_ID_LENGTH)
+}

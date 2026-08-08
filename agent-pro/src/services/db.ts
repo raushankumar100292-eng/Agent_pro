@@ -59,6 +59,32 @@ function ensureSchema(db: Database.Database): void {
     );
 
     CREATE INDEX IF NOT EXISTS idx_activity_created_at ON activity_log(created_at DESC, id DESC);
+
+    -- Conversation registry: one row per task/conversation (its turns live in
+    -- task_messages). Owns task-level metadata: which agent, status, timestamps.
+    CREATE TABLE IF NOT EXISTS tasks (
+      task_id    TEXT PRIMARY KEY,
+      agent_id   TEXT,
+      title      TEXT NOT NULL DEFAULT '',
+      status     TEXT NOT NULL DEFAULT 'active',
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_tasks_agent ON tasks(agent_id, updated_at DESC);
+
+    -- Conversation memory: one row per turn, grouped by task_id. Lets the
+    -- Master Agent rebuild context for the stateless Claude CLI on each call.
+    CREATE TABLE IF NOT EXISTS task_messages (
+      id         INTEGER PRIMARY KEY AUTOINCREMENT,
+      task_id    TEXT NOT NULL,
+      agent_id   TEXT,
+      role       TEXT NOT NULL,        -- 'user' | 'assistant'
+      content    TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_task_messages_task ON task_messages(task_id, id);
   `)
 
   runMigrations(db)

@@ -5,12 +5,12 @@ import AgentTable from '@/components/agent-registry/AgentTable'
 import RegisterAgentWizard from '@/components/agent-registry/RegisterAgentWizard'
 import AgentRegisteredModal from '@/components/agent-registry/AgentRegisteredModal'
 import { useAgents } from '@/hooks/useAgents'
-import type { AgentCredentials } from '@/types/agent'
+import type { AgentPackageInfo } from '@/lib/agentPackage'
 
 export default function AgentsPage() {
   const { agents, loading, registerAgent, remove } = useAgents()
   const [registerOpen, setRegisterOpen] = useState(false)
-  const [credentials, setCredentials] = useState<AgentCredentials | null>(null)
+  const [registered, setRegistered] = useState<AgentPackageInfo | null>(null)
 
   return (
     <DashboardShell>
@@ -39,15 +39,21 @@ export default function AgentsPage() {
           const creds = await registerAgent(draft)
           if (creds) {
             setRegisterOpen(false)
-            setCredentials(creds)
+            setRegistered({
+              agentId: creds.agentId,
+              secretKey: creds.secretKey,
+              agentName: draft.agentName,
+              agentType: draft.agentType,
+              connector: draft.connector,
+            })
           }
           return !!creds
         }}
       />
 
       <AgentRegisteredModal
-        credentials={credentials}
-        onDone={() => setCredentials(null)}
+        pkg={registered}
+        onDone={() => setRegistered(null)}
       />
     </DashboardShell>
   )

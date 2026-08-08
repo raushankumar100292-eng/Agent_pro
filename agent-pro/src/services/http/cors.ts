@@ -26,7 +26,7 @@ export function corsHeaders(origin: string | null): Record<string, string> {
   const allowOrigin = origin && allowed.includes(origin) ? origin : allowed[0]
   return {
     'Access-Control-Allow-Origin': allowOrigin,
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-Agent-Id, X-Session-Id',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',

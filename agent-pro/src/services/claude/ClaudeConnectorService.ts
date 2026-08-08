@@ -112,7 +112,10 @@ class ClaudeConnectorServiceImpl implements Connector {
 
   private async refreshHealth(): Promise<ConnectorHealth> {
     const t0 = Date.now()
-    const versionCheck = await runProcess(['--version'], undefined, 5_000)
+    // 12s, not 5s: `claude --version` cold-starts in ~7s on Windows, so a 5s
+    // budget produced false "Timeout"/unavailable results while execution
+    // actually worked. A genuinely missing CLI still fails fast (spawn error).
+    const versionCheck = await runProcess(['--version'], undefined, 12_000)
     const cliInstalled = versionCheck.code === 0
     if (cliInstalled) cachedVersion = versionCheck.out.trim()
 

@@ -155,6 +155,9 @@ input:-webkit-autofill:focus {
 
 .ma-fade { animation: ma-fade-in 0.9s ease both; }
 .ma-line-pulse { animation: ma-line-pulse 4s ease-in-out infinite; }
+.ma-brain-pulse { animation: ma-brain-pulse 7s ease-in-out infinite; }
+
+@keyframes ma-brain-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
 .ma-rail-item { transition: color 0.25s ease, background 0.25s ease, border-color 0.25s ease; }
 
 @keyframes ma-spin { to { transform: rotate(360deg); } }

@@ -1,9 +1,10 @@
 'use client'
 import { useState } from 'react'
-import type { AgentCredentials } from '@/types/agent'
+import { downloadAgentPackage, type AgentPackageInfo } from '@/lib/agentPackage'
 
 interface Props {
-  credentials: AgentCredentials | null
+  /** Full package info (id + secret + non-secret metadata). Null hides the modal. */
+  pkg: AgentPackageInfo | null
   onDone: () => void
 }
 
@@ -12,25 +13,39 @@ const READONLY_STYLE: React.CSSProperties = {
   border: '1px solid rgba(255,255,255,0.08)',
 }
 const LABEL_CLASS = 'text-[10px] tracking-[0.2em] text-slate-400/70 block mb-1.5'
+const DIVIDER = 'my-5 h-px w-full' as const
 
-export default function AgentRegisteredModal({ credentials, onDone }: Props) {
-  const [copied, setCopied] = useState(false)
+export default function AgentRegisteredModal({ pkg, onDone }: Props) {
+  const [copied, setCopied] = useState<'id' | 'secret' | null>(null)
+  const [downloading, setDownloading] = useState(false)
 
-  if (!credentials) return null
+  if (!pkg) return null
 
-  const copySecret = async () => {
+  const copy = async (value: string, which: 'id' | 'secret') => {
     try {
-      await navigator.clipboard.writeText(credentials.secretKey)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
+      await navigator.clipboard.writeText(value)
+      setCopied(which)
+      setTimeout(() => setCopied(null), 2000)
     } catch {
-      setCopied(false)
+      setCopied(null)
+    }
+  }
+
+  const handleDownload = async () => {
+    setDownloading(true)
+    try {
+      await downloadAgentPackage({
+        ...pkg,
+        agentProUrl: typeof window !== 'undefined' ? window.location.origin : undefined,
+      })
+    } finally {
+      setDownloading(false)
     }
   }
 
   return (
     <div
-      className="fixed inset-0 z-[60] flex items-center justify-center px-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center px-4 py-8 overflow-auto"
       style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(4px)' }}
     >
       <div
@@ -48,10 +63,15 @@ export default function AgentRegisteredModal({ credentials, onDone }: Props) {
         </div>
 
         <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <span className={LABEL_CLASS + ' mb-0'}>AGENT</span>
+            <span className="text-sm font-medium text-white/90">{pkg.agentName}</span>
+          </div>
+
           <div>
             <label className={LABEL_CLASS}>AGENT ID</label>
             <div className="w-full px-3.5 py-2.5 rounded-xl text-sm text-white/85 font-mono break-all" style={READONLY_STYLE}>
-              {credentials.agentId}
+              {pkg.agentId}
             </div>
           </div>
 
@@ -59,7 +79,7 @@ export default function AgentRegisteredModal({ credentials, onDone }: Props) {
             <label className={LABEL_CLASS}>SECRET KEY</label>
             <div className="w-full px-3.5 py-2.5 rounded-xl text-sm font-mono break-all"
               style={{ ...READONLY_STYLE, color: '#5BC0FF', background: 'rgba(91,192,255,0.06)', border: '1px solid rgba(91,192,255,0.2)' }}>
-              {credentials.secretKey}
+              {pkg.secretKey}
             </div>
           </div>
         </div>
@@ -67,29 +87,71 @@ export default function AgentRegisteredModal({ credentials, onDone }: Props) {
         <div className="mt-4 rounded-xl px-3.5 py-3"
           style={{ background: 'rgba(251,191,36,0.08)', border: '1px solid rgba(251,191,36,0.25)' }}>
           <p className="text-[11px] leading-relaxed text-amber-300/90">
-            <span className="font-semibold">Save this Secret Key.</span> It is required for local Claude Code
-            communication. This key will not be shown again.
+            <span className="font-semibold">Save this Secret Key.</span> It is required to connect this agent to
+            Agent Pro. This key will not be shown again.
           </p>
         </div>
 
-        <div className="flex gap-3 mt-6">
-          <button
-            type="button"
-            onClick={copySecret}
-            className="flex-1 py-2.5 rounded-xl text-xs font-medium tracking-wide"
-            style={{ background: 'rgba(91,192,255,0.15)', border: '1px solid rgba(91,192,255,0.35)', color: '#5BC0FF' }}
-          >
-            {copied ? 'Copied ✓' : 'Copy Secret'}
-          </button>
-          <button
-            type="button"
-            onClick={onDone}
-            className="flex-1 py-2.5 rounded-xl text-xs font-medium tracking-wide text-slate-300/80"
-            style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }}
-          >
-            Done
+        <div className={DIVIDER} style={{ background: 'rgba(255,255,255,0.08)' }} />
+
+        {/* ── Connection ── */}
+        <p className="text-[10px] tracking-[0.2em] uppercase text-slate-400/70 mb-3">Connection</p>
+
+        {/* Manual setup */}
+        <div className="mb-4">
+          <p className="text-xs font-medium text-white/85">Manual Setup</p>
+          <p className="text-[11px] text-slate-500/70 mt-0.5 mb-2.5">Use the Agent ID + Secret Key manually.</p>
+          <div className="flex gap-2.5">
+            <button type="button" onClick={() => copy(pkg.agentId, 'id')}
+              className="flex-1 py-2 rounded-lg text-[11px] font-medium tracking-wide text-slate-300/85"
+              style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }}>
+              {copied === 'id' ? 'Copied ✓' : 'Copy Agent ID'}
+            </button>
+            <button type="button" onClick={() => copy(pkg.secretKey, 'secret')}
+              className="flex-1 py-2 rounded-lg text-[11px] font-medium tracking-wide"
+              style={{ background: 'rgba(91,192,255,0.12)', border: '1px solid rgba(91,192,255,0.3)', color: '#5BC0FF' }}>
+              {copied === 'secret' ? 'Copied ✓' : 'Copy Secret'}
+            </button>
+          </div>
+        </div>
+
+        <div className={DIVIDER} style={{ background: 'rgba(255,255,255,0.06)' }} />
+
+        {/* Agent Pro package */}
+        <div className="mb-1">
+          <p className="text-xs font-medium text-white/85">Agent Pro Package</p>
+          <p className="text-[11px] text-slate-500/70 mt-0.5 mb-2.5">
+            Download a ready-to-run client (config + <span className="font-mono">.env</span>) pre-filled for this agent.
+          </p>
+          <button type="button" onClick={handleDownload} disabled={downloading}
+            className="w-full py-2.5 rounded-lg text-xs font-medium tracking-wide flex items-center justify-center gap-2"
+            style={{ background: 'rgba(52,211,153,0.14)', border: '1px solid rgba(52,211,153,0.35)', color: '#34D399', opacity: downloading ? 0.6 : 1 }}>
+            {downloading ? (
+              <>
+                <svg className="animate-spin" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+                  <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                </svg>
+                Building package…
+              </>
+            ) : (
+              <>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+                </svg>
+                Download Agent Package
+              </>
+            )}
           </button>
         </div>
+
+        <button
+          type="button"
+          onClick={onDone}
+          className="w-full mt-5 py-2.5 rounded-xl text-xs font-medium tracking-wide text-slate-300/80"
+          style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }}
+        >
+          Done
+        </button>
       </div>
     </div>
   )

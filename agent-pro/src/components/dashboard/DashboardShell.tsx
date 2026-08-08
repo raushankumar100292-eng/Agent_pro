@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
 const NAV = [
-  { href: '/dashboard',  label: 'Home' },
+  { href: '/brain',      label: '🧠 Master Brain' },
   { href: '/agents',     label: 'Agent Registry' },
   { href: '/connectors', label: 'Connector Hub' },
   { href: '/database',   label: 'Database' },
